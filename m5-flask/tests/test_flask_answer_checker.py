@@ -79,6 +79,7 @@ def test_resent_wrong_answer_form_does_not_spend_the_second_try():
     page = answer(c, first_page, 12)                    # try 1, wrong
     page = answer(c, first_page, 12)                    # same form sent again
     assert "out of date" in page
+    assert "tries you have left" in page and "range" not in page   # live-run defect, fixed
     assert "The correct result is:" not in page
     assert tries_left(page) == 1
 

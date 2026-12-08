@@ -29,6 +29,8 @@ MSG_STALE_FORM = "That page was out of date, so nothing was counted. Here is you
 MSG_GAME_LOST = ("Your earlier game was lost when the server restarted "
                  "(this prototype keeps games in memory). I picked a new secret number.")
 MSG_GAME_OVER = "This game is already over. Start a new one."
+MSG_STALE_ANSWER = ("That page was out of date, so nothing was counted. "
+                    "Here is your problem and the tries you have left.")
 
 
 def create_app(store=None, config=None):
@@ -158,7 +160,7 @@ def create_app(store=None, config=None):
         # Same stale-form guard as ST-01: a resent wrong answer must not spend try 2.
         expected = request.form.get("expected_try")
         if expected is not None and expected != str(view["try_count"]):
-            flash_message(MSG_STALE_FORM)
+            flash_message(MSG_STALE_ANSWER)
             return redirect(url_for("answer_checker_page"))
 
         try:
