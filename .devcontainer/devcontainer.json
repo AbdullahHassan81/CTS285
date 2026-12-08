@@ -1,0 +1,9 @@
+{
+  "name": "CTS-285 (Python + Flask)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -r m5-flask/requirements.txt",
+  "forwardPorts": [5000],
+  "portsAttributes": {
+    "5000": { "label": "DataMan Flask (m5-flask)", "onAutoForward": "notify" }
+  }
+}

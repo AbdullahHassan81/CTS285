@@ -1,0 +1,13 @@
+# Before the fix: commit fc65dc7, python -m pytest --runxfail -k "resubmitted or restart"
+# (--runxfail runs the two strict-xfail tests as normal tests to show the real failure)
+
+>       assert store.get_play_state(session_id_of(client))["guess_count"] == 1
+E       assert 2 == 1
+tests/test_flask_ac.py:161: AssertionError
+>       guess_response = after.post("/guess", data={"guess": "40"}, follow_redirects=True)
+tests/test_flask_ac.py:177: 
+>           raise KeyError(f"no session {session_id}")
+E           KeyError: 'no session 1'
+FAILED tests/test_flask_ac.py::test_resubmitted_form_does_not_count_a_second_guess
+FAILED tests/test_flask_ac.py::test_cookie_from_before_a_restart_starts_a_fresh_game
+2 failed, 16 deselected in 0.15s
