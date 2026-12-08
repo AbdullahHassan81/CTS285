@@ -15,7 +15,7 @@ The Module 4 DataMan text menu, rebuilt as a Flask web app one menu choice at a 
 | `.gitignore` | Added `.venv/` |
 | `dataman/logic.py`, `dataman/store.py`, `tests/test_logic.py` | **Unchanged** since the template commit |
 
-The template's Module 4 bonus files (`NOTES.md`, `check.py`, `checks/`, `exercise/`) came with it and are not part of this assignment.
+The template's Module 4 bonus files (`NOTES.md`, `check.py`, `checks/`, `exercise/`) were removed because they aren't part of this assignment. Nothing in the app, the menu or the tests used them.
 
 ## Stations (one commit each)
 
