@@ -1,17 +1,18 @@
-"""Station 5: The menu becomes a page. This file replaces the text menu in menu.py.
+"""Station 6: The refresh problem. This file replaces the text menu in menu.py.
 
 It is the only file that knows about Flask, requests, or HTML.
 dataman/logic.py and dataman/store.py did not change.
 
 Run:  python -m flask --app app run --debug --host=0.0.0.0
 """
-from flask import Flask, render_template, request
+from flask import Flask, flash, redirect, render_template, request, url_for
 
 from dataman.logic import (MemoryBank, PracticeSession, Problem, SetFull,
                            curator_report)
 from dataman.store import JsonFileStore
 
 app = Flask(__name__)
+app.secret_key = "dev-only-change-me"   # signs flash messages; not a real secret
 
 STORE = JsonFileStore()     # one store for the whole program, made once
 PROBLEM = Problem("P1", "7 x 8", 56)
@@ -26,7 +27,6 @@ def home():
 @app.route("/practice", methods=["GET", "POST"])
 def practice():
     session = PracticeSession(STORE, SESSION, PROBLEM)
-    msg = None
     if request.method == "POST":
         raw = request.form.get("answer", "")
         try:
@@ -34,20 +34,21 @@ def practice():
         except ValueError:
             answer = None
         if session.is_finished():
-            msg = "This session is finished. Choose report."
+            flash("This session is finished. Choose report.")
         elif answer is None:
-            msg = "Enter a whole number."
+            flash("Enter a whole number.")
         else:
             out = session.submit(answer)
             if out.status == "correct":
-                msg = "Correct."
+                flash("Correct.")
             elif out.status == "retry":
-                msg = "Not yet. Try again."
+                flash("Not yet. Try again.")
             else:
-                msg = f"The answer is {out.revealed_answer}."
+                flash(f"The answer is {out.revealed_answer}.")
+        return redirect(url_for("practice"))
     return render_template("practice.html", problem=PROBLEM,
                            try_number=session.next_try(),
-                           finished=session.is_finished(), message=msg)
+                           finished=session.is_finished())
 
 
 @app.route("/report")
@@ -59,13 +60,12 @@ def report():
 @app.route("/bank", methods=["GET", "POST"])
 def bank():
     memory_bank = MemoryBank(STORE, "set-1")
-    msg = None
     if request.method == "POST":
         pid = request.form.get("problem_id", "").strip()
         try:
             memory_bank.add_problem(pid)
-            msg = f"Added. Set holds {len(memory_bank.members())}."
+            flash(f"Added. Set holds {len(memory_bank.members())}.")
         except SetFull as err:
-            msg = f"Refused: {err}"
-    return render_template("bank.html", members=memory_bank.members(),
-                           message=msg)
+            flash(f"Refused: {err}")
+        return redirect(url_for("bank"))
+    return render_template("bank.html", members=memory_bank.members())
