@@ -13,3 +13,6 @@ Everything for Module 5 is in [`m5-flask/`](m5-flask/README.md), with one folder
 
 ## Module 6: Flask Starter (Flask 5A, Stations 1–6)
 - [`m6/`](m6/README.md): the Module 4 text menu rebuilt in Flask, one commit per station. `dataman/` and `tests/` are unchanged.
+
+## Module 7: Final Flask Program
+- [`m7/`](m7/README.md): the final DataMan Flask program, with Practice, Report and Memory Bank features.
