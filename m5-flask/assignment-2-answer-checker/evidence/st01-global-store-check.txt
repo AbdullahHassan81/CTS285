@@ -1,0 +1,7 @@
+# st01-prototype store under two browsers (why M5 builds on m4-prototype/m4-prototype instead)
+# Simulates two Flask requests from different browsers calling st01-prototype/logic.py in one process.
+
+Browser A starts a game; secret_a = 27
+Browser B starts a game; secret_b = 17
+Browser A guesses its own secret 27 -> {'found': False, 'low': 9, 'high': 27, 'tries': 1}
+store now holds secret 17 and guesses [27]

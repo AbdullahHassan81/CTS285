@@ -2,7 +2,7 @@
 
 **Product slice:** ST-01, Guess the Secret Number Using Range Hints
 **Acceptance criterion tested (AC-1):** *Given* the system has picked a secret number between 9 and 100, *when* the learner enters a guess, *then* the system displays two numbers and the secret number is between them. (Source: `docs/m4-investigation-brief.md`, "Trace to Product Work")
-**Implementation:** `m5-flask/` · **Carried forward from:** `m4-prototype/m4-prototype/`
+**Implementation:** `m5-flask/assignment-1-minimal-app/` · **Carried forward from:** `m4-prototype/m4-prototype/`
 
 ## Finding in one sentence
 
@@ -15,14 +15,14 @@ Flask **confirmed** that the M4 rules and store boundary are reusable: they ran 
 | Rules belong in `logic.py`, not the interface | `logic.py`'s existing functions are unchanged (diff vs M4: 0 lines removed). The routes call `start_game`, `submit_guess`, `abandon_game` and the new `game_view`, and never compare a guess to the secret. `test_logic_and_store_do_not_import_flask` checks the real import statements |
 | The store is a replaceable boundary | `store.py` is byte-identical to M4 (`cmp`, commit `0156ce3`). `create_app(store=...)` takes the store from outside, and every route test injects a fresh `InMemoryStore` |
 | The range rule satisfies AC-1 | `test_ac1_secret_between_displayed_numbers_for_every_secret`: 1,200 games played **through the routes**, covering every secret 10–99, with sensible and careless guesses. Every rendered page has `low < secret < high` |
-| The complete path behaves like M4 | `test_ac1_complete_user_path_secret_37` and the live dev-server run (`m5-flask/evidence/ac1-live-run.txt`) both show the M4 README path: 9…100 → 9…50 → 25…50 → "200 can't be the secret" → "Please type a whole number" → 30…50 → found, **4 tries** (200 and abc not counted) |
+| The complete path behaves like M4 | `test_ac1_complete_user_path_secret_37` and the live dev-server run (`m5-flask/assignment-1-minimal-app/evidence/ac1-live-run.txt`) both show the M4 README path: 9…100 → 9…50 → 25…50 → "200 can't be the secret" → "Please type a whole number" → 30…50 → found, **4 tries** (200 and abc not counted) |
 | The secret stays hidden (M4 revision 4) | `test_secret_never_reaches_the_browser_before_it_is_found` checks both the HTML and the signed cookie |
 | Quitting keeps attempts (M4 early-close rule) | `test_new_game_mid_game_keeps_the_abandoned_attempts`: "New secret number" mid-game marks the old game `abandoned` and keeps guesses `[60, 20]` |
-| All 11 M4 logic tests | Pass with no edits (`m5-flask/evidence/pytest-run.txt`) |
+| All 11 M4 logic tests | Pass with no edits (`m5-flask/assignment-1-minimal-app/evidence/pytest-run.txt`) |
 
 ## 2. What Flask exposed
 
-I first ported the M4 loop as directly as I could (commit `aca9d78`). The route kept the displayed range in the cookie the way the loop kept it in local variables, and rendered the page straight from the POST. I then wrote tests for two things that can't happen in a text loop and committed them as strict `xfail` (commit `fc65dc7`). Both failed (`m5-flask/evidence/pre-fix-failures.txt`):
+I first ported the M4 loop as directly as I could (commit `aca9d78`). The route kept the displayed range in the cookie the way the loop kept it in local variables, and rendered the page straight from the POST. I then wrote tests for two things that can't happen in a text loop and committed them as strict `xfail` (commit `fc65dc7`). Both failed (`m5-flask/assignment-1-minimal-app/evidence/pre-fix-failures.txt`):
 
 | Test | Observed | Expected | Classification |
 |---|---|---|---|
@@ -31,7 +31,7 @@ I first ported the M4 loop as directly as I could (commit `aca9d78`). The route 
 
 How I separated an implementation failure from a design/state problem: in both cases, the logic layer's own tests still passed and the logic returned what M4 specified. The failure only appeared once HTTP was involved, so the cause is in the interface's assumptions about state, not in the rule. I also hit one failure that was neither. My first boundary test flagged the word "Flask" in a `logic.py` *docstring* as if it were an import. That was a defect in my test, not in the code, so I rewrote the test to check real import statements with `ast`.
 
-One more piece of evidence decided which M4 prototype to carry forward. The repo has two. `st01-prototype/store.py` keeps **one** global game. Simulating two browsers in one process (`m5-flask/evidence/st01-global-store-check.txt`): browser B's new game replaced browser A's, and A's correct guess of 27 was scored against B's secret of 17 (`found: False`). `m4-prototype/m4-prototype/` keys every game by `session_id`, and `test_two_browsers_play_two_separate_games` passes with it. That's the version I carried forward.
+One more piece of evidence decided which M4 prototype to carry forward. The repo has two. `st01-prototype/store.py` keeps **one** global game. Simulating two browsers in one process (`m5-flask/assignment-1-minimal-app/evidence/st01-global-store-check.txt`): browser B's new game replaced browser A's, and A's correct guess of 27 was scored against B's secret of 17 (`found: False`). `m4-prototype/m4-prototype/` keys every game by `session_id`, and `test_two_browsers_play_two_separate_games` passes with it. That's the version I carried forward.
 
 ## 3. What I revised (commit `d6f7c9b`)
 

@@ -1,0 +1,37 @@
+# Live run: AC-1 complete user path on the Flask dev server
+# Date: 2026-12-08. Secret forced to 37 by a launcher that patches logic.pick_secret (demo only).
+# Script: browser-like curl session with cookie jar; each POST sends the page's expected_guess field.
+
+GET /
+low=9 high=100 count=0
+POST /guess guess=50 expected_guess=0  -> 302 -> GET /
+low=9 high=50 count=1
+POST /guess guess=25 expected_guess=1  -> 302 -> GET /
+low=25 high=50 count=2
+POST /guess guess=200 expected_guess=2  -> 302 -> GET /
+message: 200 can&#39;t be the secret. It is between 25 and 50. low=25 high=50 count=2
+POST /guess guess=abc expected_guess=2  -> 302 -> GET /
+message: Please type a whole number. low=25 high=50 count=2
+POST /guess guess=30 expected_guess=2  -> 302 -> GET /
+low=30 high=50 count=3
+RESEND the previous form again (guess=30 expected_guess=2)
+message: That page was out of date, so nothing was counted. Here is your current range. low=30 high=50 count=3
+POST /guess guess=37 expected_guess=3
+secret revealed=37 tries=4
+
+Server log:
+"GET / HTTP/1.1" 200 -
+"POST /guess HTTP/1.1" 302 -
+"GET / HTTP/1.1" 200 -
+"POST /guess HTTP/1.1" 302 -
+"GET / HTTP/1.1" 200 -
+"POST /guess HTTP/1.1" 302 -
+"GET / HTTP/1.1" 200 -
+"POST /guess HTTP/1.1" 302 -
+"GET / HTTP/1.1" 200 -
+"POST /guess HTTP/1.1" 302 -
+"GET / HTTP/1.1" 200 -
+"POST /guess HTTP/1.1" 302 -
+"GET / HTTP/1.1" 200 -
+"POST /guess HTTP/1.1" 302 -
+"GET / HTTP/1.1" 200 -

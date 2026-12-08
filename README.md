@@ -7,8 +7,6 @@ Systems Analysis &amp; Designs
 
 
 ## Module 5: Minimal Flask Application (ST-01)
-- Code and how to run it in Codespaces: [`m5-flask/`](m5-flask/README.md) (entry point `m5-flask/app.py`)
-- Business logic: `m5-flask/dataman/logic.py` · Data/state boundary: `m5-flask/dataman/store.py`
-- AC-1 tests through Flask: `m5-flask/tests/test_flask_ac.py` · Evidence: `m5-flask/evidence/`
-- Implementation finding: [`docs/decisions/m5-implementation-finding.md`](docs/decisions/m5-implementation-finding.md)
-- Added feature (US-02 retry, built on US-01 answer checking): DataMan Answer Checker at `/answer-checker`. Decision note: [`docs/decisions/m5-feature-answer-checker.md`](docs/decisions/m5-feature-answer-checker.md)
+Everything for Module 5 is in [`m5-flask/`](m5-flask/README.md), with one folder per assignment:
+- **Assignment 1, Build Your Minimal Flask Application:** [`m5-flask/assignment-1-minimal-app/`](m5-flask/assignment-1-minimal-app/README.md). Finding: [`docs/decisions/m5-implementation-finding.md`](docs/decisions/m5-implementation-finding.md)
+- **Assignment 2, Grow the app with one connected story (Answer Checker, US-02):** [`m5-flask/assignment-2-answer-checker/`](m5-flask/assignment-2-answer-checker/README.md). Decision note: [`docs/decisions/m5-feature-answer-checker.md`](docs/decisions/m5-feature-answer-checker.md)

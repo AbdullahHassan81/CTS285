@@ -1,6 +1,6 @@
 # M5 Feature Decision: Answer Checker with Retry (US-02, built on US-01)
 
-**Application:** `m5-flask/` (the same Flask app as ST-01) · **Status:** implemented, tested, pushed
+**Application:** `m5-flask/assignment-2-answer-checker/` (the Assignment 1 Flask app, grown with this feature) · **Status:** implemented, tested, pushed
 Sections 1–2 were committed before any feature code (commit `472911a`). Sections 3–8 record what happened.
 
 **Analyst rule followed:** Question → Implementation/Evidence → Decision → Test Result → Evaluation → Revision → Next Question
@@ -34,7 +34,7 @@ Sections 1–2 were committed before any feature code (commit `472911a`). Sectio
 
 ## 4. Feature result
 
-All four acceptance criteria pass through Flask (`tests/test_flask_answer_checker.py`) and at the rule level without Flask (`tests/test_answer_checker_logic.py`). The live dev-server run (`m5-flask/evidence/answer-checker-live-run.txt`) shows the full path:
+All four acceptance criteria pass through Flask (`tests/test_flask_answer_checker.py`) and at the rule level without Flask (`tests/test_answer_checker_logic.py`). The live dev-server run (`m5-flask/assignment-2-answer-checker/evidence/answer-checker-live-run.txt`) shows the full path:
 
 ```
 POST problem 9 + 4                   -> 9 + 4 =        Tries left: 2
@@ -49,7 +49,7 @@ Uncertainty (b) is answered *yes*: the guard from the ST-01 finding carried over
 
 ## 5. Change-impact result (the meaningful consequence)
 
-After the first version (commit `ab52810`), **all 48 tests passed**, including the 26 ST-01 tests. Each of those tests used only one activity, though. `tests/test_change_impact.py` reruns ST-01 behavior that worked before, with Answer Checker used **in the same browser** in between. All three tests failed (commit `495e22b`, `m5-flask/evidence/change-impact-pre-fix.txt`):
+After the first version (commit `ab52810`), **all 48 tests passed**, including the 26 ST-01 tests. Each of those tests used only one activity, though. `tests/test_change_impact.py` reruns ST-01 behavior that worked before, with Answer Checker used **in the same browser** in between. All three tests failed (commit `495e22b`, `m5-flask/assignment-2-answer-checker/evidence/change-impact-pre-fix.txt`):
 
 ```
 KeyError: 'low'   (dataman/logic.py, game_view)
