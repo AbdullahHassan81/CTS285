@@ -1,0 +1,35 @@
+# Live dev-server run after the fix (2026-12-08). Browser-like curl session, one cookie jar.
+# Number Guesser secret forced to 37 by the launcher (demo only). Text is the page with HTML tags stripped.
+
+== FEATURE: US-01 / US-02 ==
+POST problem 9 + 4
+   -> 9 + 4 =|Tries left: 2 
+POST answer 12 (try 1, wrong)  [US-02 AC-1]
+   -> EEE Try again. |9 + 4 =|Tries left: 1 
+RESEND the try-1 form (answer 12, expected_try=0)
+   -> That page was out of date, so nothing was counted. Here is your problem and the tries you have left. |9 + 4 =|Tries left: 1 
+POST answer 11 (try 2, wrong)  [US-02 AC-2, AC-3]
+   -> EEE |The correct result is: |9 + 4 = 13 
+POST problem 6 x 7
+   -> 6 × 7 =|Tries left: 2 
+POST answer 42 (try 1, right)  [US-01 AC-1]
+   -> 6 × 7 = 42 |− − − − − − ⬡ Right! 
+POST problem 7 - 8 (manual NOTE example)
+   -> DataMan doesn't do negative numbers. The second number can't be bigger than the first. 
+
+== CHANGE IMPACT: same browser, ST-01 game across Answer Checker use ==
+GET / (Number Guesser)
+   -> The secret number is between these two numbers: |9 … 100 |Guesses so far: 0 
+POST guess 50
+   -> The secret number is between these two numbers: |9 … 50 |Guesses so far: 1 
+POST problem 9 + 4 (switch to Answer Checker)
+   -> 9 + 4 =|Tries left: 2 
+GET / (back to Number Guesser) -> HTTP 200
+   -> The secret number is between these two numbers: |9 … 50 |Guesses so far: 1 
+POST guess 37
+   -> 
+   -> The secret was 37 tries=2
+
+Server status codes:
+     12 200
+     10 302

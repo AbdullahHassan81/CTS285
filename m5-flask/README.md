@@ -1,6 +1,7 @@
-# Module 5: Minimal Flask Application for ST-01
+# Module 5: DataMan Flask Application (ST-01 + Answer Checker)
 
 **Product slice:** ST-01, Guess the Secret Number Using Range Hints (DataMan Number Guesser)
+**Added feature:** **US-02, Retry after an incorrect response**, built on US-01, Immediate answer feedback (DataMan Answer Checker). Decision note: [`docs/decisions/m5-feature-answer-checker.md`](../docs/decisions/m5-feature-answer-checker.md). Jump to [Answer Checker feature](#added-feature-answer-checker-us-01--us-02)
 **Carried forward from:** `m4-prototype/m4-prototype/` (Module 4 three-layer text prototype)
 **Implementation finding:** [`docs/decisions/m5-implementation-finding.md`](../docs/decisions/m5-implementation-finding.md)
 
@@ -15,7 +16,7 @@ This is not the full DataMan app. It moves the one slice tested in Module 4 into
    pip install -r requirements.txt
    python app.py
    ```
-3. When Codespaces shows "Your application running on port 5000 is available", click **Open in Browser**.
+3. When Codespaces shows "Your application running on port 5000 is available", click **Open in Browser**. Number Guesser is at `/` and Answer Checker is at `/answer-checker` (each page links to the other).
 4. Run the tests:
    ```bash
    python -m pytest -v
@@ -45,7 +46,7 @@ This is not the full DataMan app. It moves the one slice tested in Module 4 into
 |---|---|---|
 | `dataman/store.py` | None (byte-identical) | `cmp` in commit `0156ce3` |
 | `tests/test_logic.py` | None (byte-identical); all 11 M4 tests still pass | `evidence/pytest-run.txt` |
-| `dataman/logic.py` | **Added** `game_view()`. No existing line changed (diff: 0 removed, 27 added) | M4's API had no way to ask for the current state. The text loop kept it in local variables. See the finding |
+| `dataman/logic.py` | **Added** `game_view()` (27 lines), then a 4-line ownership check in it when Answer Checker was added. No M4 line changed (diff vs M4: 0 removed, 31 added) | M4's API had no way to ask for the current state; the text loop kept it in local variables (see the finding). The ownership check came from the change-impact failure (see the feature decision note) |
 | `app.py` | Rewritten: text loop → Flask routes | The interface change this module is about |
 
 ## Traceability
@@ -64,7 +65,7 @@ This is not the full DataMan app. It moves the one slice tested in Module 4 into
 
 ## Results
 
-`python -m pytest -v` → **26 passed** (11 M4 logic tests unchanged, 5 `game_view` tests, 10 Flask route tests). Full output: `evidence/pytest-run.txt`.
+`python -m pytest -v` → **52 passed**: 26 ST-01 tests (11 M4 logic tests unchanged, 5 `game_view`, 10 Flask route), 15 Answer Checker logic tests, 7 Answer Checker Flask feature tests, and 4 change-impact tests. Full output: `evidence/pytest-run.txt`.
 
 ## Still stubbed or unresolved
 
@@ -73,18 +74,53 @@ This is not the full DataMan app. It moves the one slice tested in Module 4 into
 - **Rejected guesses** (like 200) are still not saved (M4 open question, unchanged).
 - **The light show** is a line of text.
 
+## Added feature: Answer Checker (US-01 → US-02)
+
+The learner enters a problem and an answer. A wrong answer shows **EEE** and gives one more try without showing the answer. A second wrong answer shows **EEE** and then the problem with the correct result. Source: manual, *Answer Checker (Operating Notes)* and *Please Try Me Out*.
+
+### Vertical slice
+
+| Step | Where |
+|---|---|
+| User action | `templates/answer_checker.html`: problem form (a, sign, b) and answer form (answer + hidden `expected_try`) |
+| Flask route and coordination | `app.py`: `GET /answer-checker`, `POST /answer-checker/problem`, `POST /answer-checker/answer`. Parse text, stale-form guard, call logic, Post/Redirect/Get. Cookie key `checker_session_id` |
+| Logic (product rule) | `dataman/answer_checker.py`: `problem_error`, `correct_result`, `start_problem`, `submit_answer` (try number recorded **before** judging; reveal only on wrong **and** try 2), `abandon_problem`, `problem_view` |
+| State / data | The same `GameStore`. One session per problem (`game: "answer_checker"`, a, op, b, `try_count`, `status`); an Attempt per try (`try_number`, `answer`, `correct`); a Result when the problem ends. **`store.py` is still byte-identical to M4.** The correct answer is computed, never stored |
+| Response | EEE + "Try again" / EEE + correct result / right-answer flash, rendered from `problem_view()` |
+
+### Traceability
+
+| Requirement / story | Acceptance criterion (`docs/product-backlog.md`) | Feature test (through Flask) | Rule test (no Flask) |
+|---|---|---|---|
+| FR-01 / US-01 | AC-1: correctness is indicated | `test_us01_ac1_correct_answer_is_indicated` | `test_correct_answer_on_first_try` |
+| FR-02 / US-02 | AC-1: wrong + an attempt remains → another attempt, answer not revealed | `test_us02_ac1_first_wrong_answer_gives_retry_without_revealing` | `test_first_wrong_answer_allows_retry_without_revealing` |
+| FR-02 / US-02 | AC-2: the new response is checked | `test_us02_ac2_second_response_is_checked` | `test_second_try_is_checked_and_can_be_correct` |
+| FR-02 / US-02 | AC-3: two wrong → correct result displayed | `test_us02_ac3_second_wrong_answer_reveals_correct_result` | `test_second_wrong_answer_reveals_correct_result` |
+| M4 two-try sequence + M5 stale-form finding | A resent wrong answer must not spend try 2 | `test_resent_wrong_answer_form_does_not_spend_the_second_try` | — |
+
+Live dev-server run of every row: `evidence/answer-checker-live-run.txt`.
+
+### Change impact on ST-01
+
+`tests/test_change_impact.py` reruns ST-01 behavior that worked before (range narrows, the game continues, AC-1 holds) with Answer Checker used **in the same browser** in between. On the first version of the feature, all three failed: `KeyError: 'low'` and HTTP 500 on `GET /` (`evidence/change-impact-pre-fix.txt`). That was fixed in commit `067a88b`, and the details are in the decision note.
+
 ## Files
 
 ```
 m5-flask/
   app.py                     Flask entry point + routes (interface layer)
-  templates/index.html       page; renders logic.game_view()
-  dataman/logic.py           business rules (M4 + game_view)
+  templates/index.html       Number Guesser page; renders logic.game_view()
+  templates/answer_checker.html  Answer Checker page; renders answer_checker.problem_view()
+  dataman/logic.py           ST-01 business rules (M4 + game_view)
+  dataman/answer_checker.py  US-01/US-02 business rules
   dataman/store.py           GameStore protocol + InMemoryStore (unchanged from M4)
   tests/test_logic.py        M4 logic tests (unchanged)
   tests/test_game_view.py    tests for the one M5 logic addition
-  tests/test_flask_ac.py     AC-1 and state tests through the Flask routes
-  evidence/                  live run, test output, pre-fix failures, st01 store check
+  tests/test_flask_ac.py     ST-01 AC-1 and state tests through the Flask routes
+  tests/test_answer_checker_logic.py   US-01/US-02 rules, no Flask
+  tests/test_flask_answer_checker.py   US-01/US-02 ACs through Flask (feature evidence)
+  tests/test_change_impact.py          ST-01 rerun with Answer Checker in between (change-impact evidence)
+  evidence/                  live runs, test output, pre-fix failures, st01 store check
   requirements.txt
   prompts.md                 AI use disclosure
 ```

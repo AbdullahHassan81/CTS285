@@ -11,3 +11,4 @@ Systems Analysis &amp; Designs
 - Business logic: `m5-flask/dataman/logic.py` · Data/state boundary: `m5-flask/dataman/store.py`
 - AC-1 tests through Flask: `m5-flask/tests/test_flask_ac.py` · Evidence: `m5-flask/evidence/`
 - Implementation finding: [`docs/decisions/m5-implementation-finding.md`](docs/decisions/m5-implementation-finding.md)
+- Added feature (US-02 retry, built on US-01 answer checking): DataMan Answer Checker at `/answer-checker`. Decision note: [`docs/decisions/m5-feature-answer-checker.md`](docs/decisions/m5-feature-answer-checker.md)

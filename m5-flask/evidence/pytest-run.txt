@@ -2,6 +2,25 @@
 
 ============================= test session starts ==============================
 
+tests/test_answer_checker_logic.py::test_correct_answer_on_first_try PASSED
+tests/test_answer_checker_logic.py::test_first_wrong_answer_allows_retry_without_revealing PASSED
+tests/test_answer_checker_logic.py::test_second_try_is_checked_and_can_be_correct PASSED
+tests/test_answer_checker_logic.py::test_second_wrong_answer_reveals_correct_result PASSED
+tests/test_answer_checker_logic.py::test_no_answers_accepted_after_problem_ends PASSED
+tests/test_answer_checker_logic.py::test_each_try_saved_as_attempt_with_try_number_and_result_saved PASSED
+tests/test_answer_checker_logic.py::test_unenterable_answer_is_rejected_and_not_counted PASSED
+tests/test_answer_checker_logic.py::test_abandon_keeps_attempts PASSED
+tests/test_answer_checker_logic.py::test_problems_dataman_would_not_accept[7---8-negative_result] PASSED
+tests/test_answer_checker_logic.py::test_problems_dataman_would_not_accept[100-+-1-operand_out_of_range] PASSED
+tests/test_answer_checker_logic.py::test_problems_dataman_would_not_accept[5-/-0-divide_by_zero] PASSED
+tests/test_answer_checker_logic.py::test_problems_dataman_would_not_accept[99-*-99-answer_too_long] PASSED
+tests/test_answer_checker_logic.py::test_problems_dataman_would_not_accept[3-^-2-unknown_operator] PASSED
+tests/test_answer_checker_logic.py::test_division_answer_is_whole_number_with_remainder PASSED
+tests/test_answer_checker_logic.py::test_view_of_other_game_session_is_none PASSED
+tests/test_change_impact.py::test_number_guesser_game_survives_a_visit_to_answer_checker PASSED
+tests/test_change_impact.py::test_answer_checker_problem_survives_a_visit_to_number_guesser PASSED
+tests/test_change_impact.py::test_ac1_still_holds_when_answer_checker_problems_are_interleaved PASSED
+tests/test_change_impact.py::test_game_view_refuses_another_activitys_session PASSED
 tests/test_flask_ac.py::test_ac1_complete_user_path_secret_37 PASSED
 tests/test_flask_ac.py::test_ac1_secret_between_displayed_numbers_for_every_secret PASSED
 tests/test_flask_ac.py::test_secret_never_reaches_the_browser_before_it_is_found PASSED
@@ -12,6 +31,13 @@ tests/test_flask_ac.py::test_cookie_from_before_a_restart_starts_a_fresh_game PA
 tests/test_flask_ac.py::test_resubmitted_form_tells_the_learner_and_keeps_the_range PASSED
 tests/test_flask_ac.py::test_guess_uses_post_redirect_get PASSED
 tests/test_flask_ac.py::test_new_game_mid_game_keeps_the_abandoned_attempts PASSED
+tests/test_flask_answer_checker.py::test_us01_ac1_correct_answer_is_indicated PASSED
+tests/test_flask_answer_checker.py::test_us02_ac1_first_wrong_answer_gives_retry_without_revealing PASSED
+tests/test_flask_answer_checker.py::test_us02_ac2_second_response_is_checked PASSED
+tests/test_flask_answer_checker.py::test_us02_ac3_second_wrong_answer_reveals_correct_result PASSED
+tests/test_flask_answer_checker.py::test_resent_wrong_answer_form_does_not_spend_the_second_try PASSED
+tests/test_flask_answer_checker.py::test_negative_subtraction_problem_is_refused_with_explanation PASSED
+tests/test_flask_answer_checker.py::test_division_shows_whole_number_and_remainder PASSED
 tests/test_game_view.py::test_view_of_game_in_progress_hides_the_secret PASSED
 tests/test_game_view.py::test_view_of_solved_game_reveals_secret_and_tries PASSED
 tests/test_game_view.py::test_view_of_abandoned_game_still_hides_the_secret PASSED
@@ -29,4 +55,4 @@ tests/test_logic.py::StateAndDataTest::test_no_guesses_accepted_after_game_is_so
 tests/test_logic.py::StateAndDataTest::test_start_game_does_not_leak_secret_to_caller PASSED
 tests/test_logic.py::StoreIsReplaceableTest::test_logic_runs_against_a_different_store PASSED
 
-============================= 26 passed in 11.84s ==============================
+============================= 52 passed in 13.42s ==============================
