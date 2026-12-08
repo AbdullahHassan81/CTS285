@@ -14,7 +14,7 @@ AI tool used: Claude (Anthropic), Claude.ai.
 
 ## Prompt 3
 
-> [Screenshots of the Canvas rubric: Flask Structure & Responsibility Boundaries; Migrated Product Behavior & Traceability; Testing & Acceptance-Criteria Evidence; Implementation Evaluation & GitHub Evidence.] Use this rubric and do everything that gets it to mastery.
+> [I used screenshots of the Canvas rubric to help me make it] then said Use this rubric and do everything that gets it to mastery.
 
 ## What the AI did
 
