@@ -1,0 +1,25 @@
+# Change-impact failures BEFORE the fix (commit ab52810 code + tests/test_change_impact.py)
+# python -m pytest tests/test_change_impact.py
+
+>       back = c.get("/")
+>           "low": state["low"],
+E       KeyError: 'low'
+dataman/logic.py:187: KeyError
+>       c.get("/")                                         # visit Number Guesser
+>           "low": state["low"],
+E       KeyError: 'low'
+dataman/logic.py:187: KeyError
+>           page = c.get("/").get_data(as_text=True)
+>           "low": state["low"],
+E       KeyError: 'low'
+dataman/logic.py:187: KeyError
+FAILED tests/test_change_impact.py::test_number_guesser_game_survives_a_visit_to_answer_checker
+FAILED tests/test_change_impact.py::test_answer_checker_problem_survives_a_visit_to_number_guesser
+FAILED tests/test_change_impact.py::test_ac1_still_holds_when_answer_checker_problems_are_interleaved
+3 failed in 0.27s
+
+# What the learner sees (live dev server, same cookie):
+GET / after one guess -> 200
+POST /answer-checker/problem 9 + 4 -> then GET /answer-checker -> 200
+GET / (back to Number Guesser) -> 500
+KeyError: 'low'
