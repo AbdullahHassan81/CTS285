@@ -1,4 +1,4 @@
-"""Station 4: Memory Bank. This file replaces the text menu in menu.py.
+"""Station 5: The menu becomes a page. This file replaces the text menu in menu.py.
 
 It is the only file that knows about Flask, requests, or HTML.
 dataman/logic.py and dataman/store.py did not change.
@@ -20,7 +20,7 @@ SESSION = "maya-1"
 
 @app.route("/")
 def home():
-    return "DataMan is running on the web."
+    return render_template("home.html")
 
 
 @app.route("/practice", methods=["GET", "POST"])
