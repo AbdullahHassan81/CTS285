@@ -21,7 +21,7 @@ import secrets
 
 from flask import Flask, redirect, render_template, request, session, url_for
 
-from dataman import logic
+from dataman import answer_checker, logic
 from dataman.store import InMemoryStore
 
 MSG_NOT_A_NUMBER = "Please type a whole number."
@@ -110,7 +110,80 @@ def create_app(store=None, config=None):
         # "hint" and "correct" need no message: GET / reads the new state from logic.
         return redirect(url_for("index"))          # Post/Redirect/Get
 
+    # ------------------------------------------------------------------
+    # US-01 / US-02: Answer Checker. Same pattern: parse, guard, call logic, PRG.
+    # ------------------------------------------------------------------
+    def current_problem():
+        sid = session.get("session_id")
+        return answer_checker.problem_view(get_store(), sid) if sid is not None else None
+
+    @app.get("/answer-checker")
+    def answer_checker_page():
+        return render_template("answer_checker.html", view=current_problem(),
+                               message=session.pop("message", None),
+                               feedback=session.pop("feedback", None),
+                               operators=OPERATOR_LABELS)
+
+    @app.post("/answer-checker/problem")
+    def answer_checker_problem():
+        view = current_problem()
+        if view is not None:
+            answer_checker.abandon_problem(get_store(), view["session_id"])  # moving on keeps attempts
+        op = request.form.get("op", "")
+        try:
+            a = int(request.form.get("a", "").strip())
+            b = int(request.form.get("b", "").strip())
+        except ValueError:
+            flash_message("Please type whole numbers for the problem.")
+            return redirect(url_for("answer_checker_page"))
+
+        result = answer_checker.start_problem(get_store(), a, op, b)
+        if result["outcome"] == "problem_rejected":
+            session.pop("session_id", None)
+            flash_message(PROBLEM_REJECTED_MESSAGES.get(result["reason"], "DataMan can't take that problem."))
+        else:
+            session["session_id"] = result["session_id"]
+        return redirect(url_for("answer_checker_page"))
+
+    @app.post("/answer-checker/answer")
+    def answer_checker_answer():
+        view = current_problem()
+        if view is None:
+            flash_message("Enter a problem first.")
+            return redirect(url_for("answer_checker_page"))
+
+        # Same stale-form guard as ST-01: a resent wrong answer must not spend try 2.
+        expected = request.form.get("expected_try")
+        if expected is not None and expected != str(view["try_count"]):
+            flash_message(MSG_STALE_FORM)
+            return redirect(url_for("answer_checker_page"))
+
+        try:
+            answer = int(request.form.get("answer", "").strip())
+        except ValueError:
+            flash_message("Please type a whole number.")
+            return redirect(url_for("answer_checker_page"))
+
+        result = answer_checker.submit_answer(get_store(), view["session_id"], answer)
+        if result["outcome"] == "answer_rejected":
+            flash_message("DataMan answers are whole numbers from 0 to 999.")
+        elif result["outcome"] in ("retry", "reveal", "correct"):
+            session["feedback"] = result["outcome"]   # one-time display cue (EEE / flash)
+        elif result["outcome"] == "problem_over":
+            flash_message("That problem is finished. Enter a new one.")
+        return redirect(url_for("answer_checker_page"))
+
     return app
+
+
+OPERATOR_LABELS = {"+": "+", "-": "−", "*": "×", "/": "÷"}
+PROBLEM_REJECTED_MESSAGES = {
+    "negative_result": "DataMan doesn't do negative numbers. The second number can't be bigger than the first.",
+    "operand_out_of_range": "DataMan only takes one- or two-digit numbers (0 to 99).",
+    "divide_by_zero": "DataMan can't divide by 0.",
+    "answer_too_long": "The answer to that problem has more than three digits, which DataMan can't show.",
+    "unknown_operator": "Choose +, −, × or ÷.",
+}
 
 
 app = create_app()

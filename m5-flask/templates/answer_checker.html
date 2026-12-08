@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DataMan: Answer Checker (US-01, US-02)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; }
+    nav a { margin-right: 1rem; }
+    .display { font-family: monospace; font-size: 2.2rem; letter-spacing: .08em; margin: 1rem 0; }
+    .eee { color: #b00020; font-weight: bold; }
+    .message { color: #8a2b00; }
+    input[type=number] { font-size: 1.1rem; width: 5rem; }
+    select, button { font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <nav><a href="{{ url_for('answer_checker_page') }}">Answer Checker</a><a href="{{ url_for('index') }}">Number Guesser</a></nav>
+  <h1>DataMan: Answer Checker</h1>
+  {# Everything shown comes from answer_checker.problem_view(); this template makes no decisions. #}
+
+  {% if message %}<p class="message" id="message" role="alert">{{ message }}</p>{% endif %}
+
+  {% if view %}
+    {% set sign = operators[view.op] %}
+    {% if view.status == "correct" %}
+      <p class="display" id="result">{{ view.a }} {{ sign }} {{ view.b }} = {{ view.answer }}{% if view.remainder %} r {{ view.remainder }}{% endif %}</p>
+      <p id="feedback">− − − − − − ⬡ &nbsp; Right{% if view.try_count == 2 %} on your second try{% endif %}!</p>
+    {% elif view.status == "revealed" %}
+      <p class="eee" id="feedback">EEE</p>
+      <p>The correct result is:</p>
+      <p class="display" id="result">{{ view.a }} {{ sign }} {{ view.b }} = {{ view.answer }}{% if view.remainder %} r {{ view.remainder }}{% endif %}</p>
+    {% elif view.status == "awaiting_answer" %}
+      {% if feedback == "retry" %}<p class="eee" id="feedback" role="alert">EEE &nbsp;Try again.</p>{% endif %}
+      <form method="post" action="{{ url_for('answer_checker_answer') }}">
+        <input type="hidden" name="expected_try" value="{{ view.try_count }}">
+        <p class="display" id="problem">{{ view.a }} {{ sign }} {{ view.b }} =
+          <label for="answer" class="visually-hidden" style="position:absolute;left:-9999px">Your answer</label>
+          <input id="answer" name="answer" type="number" min="0" max="999" required autofocus></p>
+        {% if view.op == "/" %}<p>Enter the whole-number part. DataMan shows the remainder.</p>{% endif %}
+        <p>Tries left: <span id="tries-left">{{ view.tries_left }}</span></p>
+        <button type="submit">Check</button>
+      </form>
+    {% endif %}
+    <hr>
+  {% endif %}
+
+  <h2>{% if view %}New problem{% else %}Enter a problem{% endif %}</h2>
+  <form method="post" action="{{ url_for('answer_checker_problem') }}">
+    <label for="a">First number</label>
+    <input id="a" name="a" type="number" min="0" max="99" required {% if not view or view.status != "awaiting_answer" %}autofocus{% endif %}>
+    <label for="op">Sign</label>
+    <select id="op" name="op">
+      {% for value, label in operators.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+    <label for="b">Second number</label>
+    <input id="b" name="b" type="number" min="0" max="99" required>
+    <button type="submit">Start</button>
+  </form>
+</body>
+</html>
