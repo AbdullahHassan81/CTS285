@@ -182,6 +182,10 @@ def game_view(store: GameStore, session_id: int) -> Optional[dict]:
     state = store.get_play_state(session_id)
     if state is None:
         return None
+    # Ownership check (added with Answer Checker): another activity's session
+    # shares the store, so never read it as a Number Guesser game.
+    if state.get("game", GAME_NAME) != GAME_NAME or "low" not in state:
+        return None
     view = {
         "session_id": session_id,
         "low": state["low"],

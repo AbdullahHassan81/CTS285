@@ -40,7 +40,6 @@ def secret_37(monkeypatch):
     monkeypatch.setattr(logic, "pick_secret", lambda rng: 37)
 
 
-@pytest.mark.xfail(strict=True, reason="Change impact: both activities share cookie key session_id")
 def test_number_guesser_game_survives_a_visit_to_answer_checker(secret_37):
     """Previously working ST-01 behavior: the range narrows and the game continues."""
     store, c = make_client()
@@ -63,7 +62,6 @@ def test_number_guesser_game_survives_a_visit_to_answer_checker(secret_37):
     assert RANGE_RE.search(page).groups() == ("25", "50")
 
 
-@pytest.mark.xfail(strict=True, reason="Change impact: both activities share cookie key session_id")
 def test_answer_checker_problem_survives_a_visit_to_number_guesser():
     store, c = make_client()
     ac_page = c.post("/answer-checker/problem", data={"a": "9", "op": "+", "b": "4"},
@@ -76,7 +74,6 @@ def test_answer_checker_problem_survives_a_visit_to_number_guesser():
     assert "9 + 4 =" in page and 'id="tries-left">1<' in page
 
 
-@pytest.mark.xfail(strict=True, reason="Change impact: both activities share cookie key session_id")
 def test_ac1_still_holds_when_answer_checker_problems_are_interleaved(secret_37):
     """ST-01 AC-1 rerun with an Answer Checker problem between every guess."""
     store, c = make_client()
@@ -90,3 +87,11 @@ def test_ac1_still_holds_when_answer_checker_problems_are_interleaved(secret_37)
     page = guess(c, page, 37)
     assert "The secret was <strong>37</strong>" in page
     assert 'id="tries">9<' in page
+
+
+def test_game_view_refuses_another_activitys_session():
+    """The boundary half of the fix: logic will not read a non-guesser session."""
+    from dataman import answer_checker
+    store = InMemoryStore()
+    sid = answer_checker.start_problem(store, 9, "+", 4)["session_id"]
+    assert logic.game_view(store, sid) is None

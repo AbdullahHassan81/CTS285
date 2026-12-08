@@ -113,8 +113,11 @@ def create_app(store=None, config=None):
     # ------------------------------------------------------------------
     # US-01 / US-02: Answer Checker. Same pattern: parse, guard, call logic, PRG.
     # ------------------------------------------------------------------
+    # Each activity keeps its own game. Number Guesser keeps the key it already
+    # had ("session_id"); Answer Checker gets its own key so starting a problem
+    # can never overwrite a guesser game (see m5-feature-answer-checker.md).
     def current_problem():
-        sid = session.get("session_id")
+        sid = session.get(CHECKER_KEY)
         return answer_checker.problem_view(get_store(), sid) if sid is not None else None
 
     @app.get("/answer-checker")
@@ -139,10 +142,10 @@ def create_app(store=None, config=None):
 
         result = answer_checker.start_problem(get_store(), a, op, b)
         if result["outcome"] == "problem_rejected":
-            session.pop("session_id", None)
+            session.pop(CHECKER_KEY, None)
             flash_message(PROBLEM_REJECTED_MESSAGES.get(result["reason"], "DataMan can't take that problem."))
         else:
-            session["session_id"] = result["session_id"]
+            session[CHECKER_KEY] = result["session_id"]
         return redirect(url_for("answer_checker_page"))
 
     @app.post("/answer-checker/answer")
@@ -176,6 +179,7 @@ def create_app(store=None, config=None):
     return app
 
 
+CHECKER_KEY = "checker_session_id"
 OPERATOR_LABELS = {"+": "+", "-": "−", "*": "×", "/": "÷"}
 PROBLEM_REJECTED_MESSAGES = {
     "negative_result": "DataMan doesn't do negative numbers. The second number can't be bigger than the first.",
