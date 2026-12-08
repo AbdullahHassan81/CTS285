@@ -167,6 +167,33 @@ def abandon_game(store: GameStore, session_id: int) -> dict:
     return {"status": state["status"], "guesses": state["guess_count"]}
 
 
+def game_view(store: GameStore, session_id: int) -> Optional[dict]:
+    """Read-only: what any interface may show for this game right now.
+
+    ADDED IN MODULE 5. The M4 text loop never needed this: it kept the last
+    low/high in local variables between guesses. A Flask request has no such
+    variables - every page load must ask for the current state again. Letting
+    the route read the store directly would hand it the secret, so the rule
+    "the secret is hidden until it is found" stays here instead.
+
+    Returns None for an unknown session (e.g. the in-memory store was reset by
+    a server restart while the browser kept its cookie).
+    """
+    state = store.get_play_state(session_id)
+    if state is None:
+        return None
+    view = {
+        "session_id": session_id,
+        "low": state["low"],
+        "high": state["high"],
+        "guess_count": state["guess_count"],
+        "status": state["status"],
+    }
+    if state["status"] == STATUS_SOLVED:
+        view["secret"] = state["secret"]
+    return view
+
+
 def session_review(store: GameStore, session_id: int) -> dict:
     """What a later reader (e.g. a curator) could see. Minimal on purpose;
     what a curator review should really show is still unresolved."""

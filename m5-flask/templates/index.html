@@ -15,18 +15,21 @@
 </head>
 <body>
   <h1>DataMan: Number Guesser</h1>
+  {# Everything shown comes from logic.game_view(); this template makes no decisions. #}
 
-  {% if result %}
-    <p class="win" id="result">YES! The secret was <strong>{{ result.secret }}</strong>.
-      Tries: <strong id="tries">{{ result.guesses }}</strong></p>
+  {% if message %}<p class="message" id="message" role="alert">{{ message }}</p>{% endif %}
+
+  {% if view.status == "solved" %}
+    <p class="win" id="result">YES! The secret was <strong>{{ view.secret }}</strong>.
+      Tries: <strong id="tries">{{ view.guess_count }}</strong></p>
     <p>* * * * * L I G H T &nbsp; S H O W * * * * *</p>
   {% else %}
     <p>The secret number is between these two numbers:</p>
     <p class="range" id="range"><span id="low">{{ view.low }}</span> &hellip; <span id="high">{{ view.high }}</span></p>
-
-    {% if message %}<p class="message" id="message" role="alert">{{ message }}</p>{% endif %}
+    <p>Guesses so far: <span id="count">{{ view.guess_count }}</span></p>
 
     <form method="post" action="{{ url_for('guess') }}">
+      <input type="hidden" name="expected_guess" value="{{ view.guess_count }}">
       <label for="guess">Your guess</label>
       <input id="guess" name="guess" type="number" inputmode="numeric" autofocus required>
       <button type="submit">Guess</button>

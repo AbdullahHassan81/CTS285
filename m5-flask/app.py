@@ -4,13 +4,14 @@ This file replaces the M4 text loop (m4-prototype/m4-prototype/app.py).
 It is the Flask entry point and owns only request/response work:
     * reading form fields and turning text into a number
     * remembering WHICH game this browser is playing (session_id in the cookie)
+    * Post/Redirect/Get, and refusing a stale (re-sent) form
     * calling dataman.logic and rendering what it returns
 
 It never compares a guess to the secret, never changes the range, and never
-sees the secret until logic reports a correct guess. Those rules stay in
-dataman/logic.py, which is unchanged from Module 4.
+sees the secret until logic reports the game solved. Those rules stay in
+dataman/logic.py.
 
-Run (Codespaces or local):
+Run (Codespaces or local), from this folder:
     pip install -r requirements.txt
     python app.py                 # http://127.0.0.1:5000 (Codespaces forwards port 5000)
 """
@@ -23,6 +24,12 @@ from flask import Flask, redirect, render_template, request, session, url_for
 from dataman import logic
 from dataman.store import InMemoryStore
 
+MSG_NOT_A_NUMBER = "Please type a whole number."
+MSG_STALE_FORM = "That page was out of date, so nothing was counted. Here is your current range."
+MSG_GAME_LOST = ("Your earlier game was lost when the server restarted "
+                 "(this prototype keeps games in memory). I picked a new secret number.")
+MSG_GAME_OVER = "This game is already over. Start a new one."
+
 
 def create_app(store=None, config=None):
     """App factory. Tests pass their own store, which proves the store boundary
@@ -32,59 +39,76 @@ def create_app(store=None, config=None):
     if config:
         app.config.update(config)
 
-    # Data/state boundary: ONE store object per running app, held on the server.
-    # The browser cookie only carries a session_id and the range to display.
+    # Data/state boundary: ONE store per running app, held on the server.
+    # The browser cookie holds only session_id and a one-time message.
     app.extensions["dataman_store"] = store if store is not None else InMemoryStore()
 
     def get_store():
         return app.extensions["dataman_store"]
 
-    def new_game():
+    def start_new_game():
         game = logic.start_game(get_store())
         session["session_id"] = game["session_id"]
-        # Like the M4 loop's local variables: remember what to show next.
-        session["view"] = {"low": game["low"], "high": game["high"]}
-        session["message"] = None
+        return logic.game_view(get_store(), game["session_id"])
+
+    def current_game():
+        """Return (view, lost). lost=True when the cookie points at a game the
+        store no longer has (server restart)."""
+        sid = session.get("session_id")
+        view = logic.game_view(get_store(), sid) if sid is not None else None
+        if view is not None:
+            return view, False
+        return start_new_game(), sid is not None
+
+    def flash_message(text):
+        session["message"] = text
 
     @app.get("/")
     def index():
-        if "session_id" not in session:
-            new_game()
-        return render_template("index.html", view=session["view"],
-                               message=session.get("message"), result=None)
+        view, lost = current_game()
+        message = MSG_GAME_LOST if lost else session.pop("message", None)
+        return render_template("index.html", view=view, message=message)
 
     @app.post("/new")
     def new():
-        new_game()
+        sid = session.get("session_id")
+        if sid is not None and logic.game_view(get_store(), sid) is not None:
+            logic.abandon_game(get_store(), sid)   # M4 rule: quitting keeps saved attempts
+        start_new_game()
+        session.pop("message", None)
         return redirect(url_for("index"))
 
     @app.post("/guess")
     def guess():
-        if "session_id" not in session:
-            new_game()
+        view, lost = current_game()
+        if lost:
+            flash_message(MSG_GAME_LOST)          # this guess belonged to the lost game
+            return redirect(url_for("index"))
+
+        # Same form sent twice (refresh, back button, double click): the page the
+        # learner typed into was rendered at an older guess count. HTTP concern,
+        # so it is handled here and logic.submit_guess is never called.
+        expected = request.form.get("expected_guess")
+        if expected is not None and expected != str(view["guess_count"]):
+            flash_message(MSG_STALE_FORM)
+            return redirect(url_for("index"))
+
         text = request.form.get("guess", "").strip()
         try:
-            number = int(text)
+            number = int(text)                     # text -> number is input handling
         except ValueError:
-            return render_template("index.html", view=session["view"],
-                                   message="Please type a whole number.", result=None)
+            flash_message(MSG_NOT_A_NUMBER)
+            return redirect(url_for("index"))
 
-        result = logic.submit_guess(get_store(), session["session_id"], number)
+        result = logic.submit_guess(get_store(), view["session_id"], number)
 
-        if result["outcome"] == "hint":
-            session["view"] = {"low": result["low"], "high": result["high"]}
-            message = None
-        elif result["outcome"] == "rejected":
-            message = (f"{number} can't be the secret. It is between "
-                       f"{result['low']} and {result['high']}.")
-        elif result["outcome"] == "correct":
-            return render_template("index.html", view=session["view"],
-                                   message=None, result=result)
-        else:  # game_over
-            message = "This game is already over. Start a new one."
-
-        return render_template("index.html", view=session["view"],
-                               message=message, result=None)
+        if result["outcome"] == "rejected":
+            flash_message(f"{number} can't be the secret. It is between "
+                          f"{result['low']} and {result['high']}.")
+        elif result["outcome"] == "game_over":
+            flash_message(MSG_GAME_OVER)
+        # "hint" and "correct" need no message: GET / reads the new state from logic.
+        return redirect(url_for("index"))          # Post/Redirect/Get
 
     return app
 
